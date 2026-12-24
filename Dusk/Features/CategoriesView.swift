@@ -1,11 +1,10 @@
 import SwiftData
 import SwiftUI
 
-/// Two panes: a rail of category icons, and the chosen category with its subcategories.
+/// A rail of category icons, and the chosen category with its subcategories.
 struct CategoriesView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
-    @Query(sort: \TagItem.name) private var tags: [TagItem]
     @Query private var bills: [Bill]
     @State private var segment = Segment.spending
     @State private var selectedID: UUID?
@@ -14,11 +13,11 @@ struct CategoriesView: View {
     @State private var doomed: SpendCategory?
 
     private enum Segment: String, CaseIterable {
-        case spending = "Spending", income = "Income", tags = "Tags"
+        case spending = "Spending", income = "Income"
     }
 
     private enum Kind {
-        case category, tag
+        case category
         case sub(SpendCategory)
     }
 
@@ -37,19 +36,20 @@ struct CategoriesView: View {
             }
             .pickerStyle(.segmented)
 
-            if segment == .tags {
-                tagPane
-            } else {
-                HStack(alignment: .top, spacing: Theme.Space.m) {
-                    rail
-                    detailPane
-                }
+            HStack(alignment: .top, spacing: Theme.Space.m) {
+                IconRail(items: roots.map { item in
+                    // Categories you add have no symbol of their own.
+                    RailItem(id: item.id, name: item.name, tile: item.tile,
+                             symbol: item.symbol == "tag" ? nil : item.symbol)
+                }, selected: selected?.id, addLabel: "Add category",
+                select: { selectedID = $0 }, add: { adding = .category })
+                detailPane
             }
         }
         .padding(.horizontal, Theme.Space.screen)
         .padding(.vertical, Theme.Space.s)
         .background(ScreenBackground())
-        .navigationTitle("Categories and tags")
+        .navigationTitle("Categories")
         .navigationBarTitleDisplayMode(.inline)
         .alert(alertTitle, isPresented: Binding(get: { adding != nil }, set: { if !$0 { adding = nil } })) {
             TextField("Name", text: $draft)
@@ -67,122 +67,24 @@ struct CategoriesView: View {
         }
     }
 
-    // MARK: Rail
-
-    private var rail: some View {
-        ScrollView {
-            VStack(spacing: Theme.Space.s) {
-                ForEach(roots) { item in
-                    let isOn = item.id == selected?.id
-                    Button { selectedID = item.id } label: {
-                        icon(item)
-                            .opacity(isOn ? 1 : 0.55)
-                            .padding(4)
-                            .overlay {
-                                if isOn {
-                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                        .strokeBorder(Theme.accent, lineWidth: 2)
-                                }
-                            }
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(item.name)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-                Button { adding = .category } label: {
-                    Image(systemName: "plus").font(.title3).foregroundStyle(Theme.accent)
-                        .frame(width: 44, height: 44)
-                        .background(Theme.surfaceCard, in: Circle())
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Add category")
-            }
-        }
-        .scrollIndicators(.hidden)
-        .frame(width: 56)
-    }
-
-    /// Categories you add have no symbol of their own, so show their initial.
-    private func icon(_ item: SpendCategory) -> some View {
-        IconTile(symbol: item.symbol, tile: item.tile,
-                 text: item.symbol == "tag" ? String(item.name.prefix(1)).uppercased() : nil)
-    }
-
-    // MARK: Panes
-
     private var detailPane: some View {
-        pane {
+        DetailPane {
             if let category = selected {
-                HStack(spacing: Theme.Space.s) {
-                    Text(category.name).textRole(.titleInline).foregroundStyle(Theme.ink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityAddTraits(.isHeader)
-                    deleteButton(category.name) { doomed = category }
-                }
-                Hairline()
+                PaneHeader(title: category.name) { doomed = category }
                 let children = categories.children(of: category)
-                if children.isEmpty {
-                    Text("No subcategories yet.").textRole(.caption).foregroundStyle(Theme.inkMuted)
-                        .frame(minHeight: 44)
-                }
+                if children.isEmpty { PaneNote(text: "No subcategories yet.") }
                 ForEach(children) { child in
-                    row(child.name) { doomed = child }
+                    HStack(spacing: Theme.Space.s) {
+                        Text(child.name).textRole(.bodyStrong).foregroundStyle(Theme.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        DeleteButton(name: child.name) { doomed = child }
+                    }
                 }
-                addButton("Add subcategory") { adding = .sub(category) }
+                PaneAddButton(title: "Add subcategory") { adding = .sub(category) }
             } else {
-                Text("No categories yet.").textRole(.caption).foregroundStyle(Theme.inkMuted)
-                    .frame(minHeight: 44)
+                PaneNote(text: "No categories yet.")
             }
         }
-    }
-
-    private var tagPane: some View {
-        pane {
-            ForEach(tags) { tag in
-                row(tag.name) { context.delete(tag) }
-            }
-            addButton("Add tag") { adding = .tag }
-        }
-    }
-
-    private func pane<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) { content() }
-                .padding(.horizontal, Theme.Space.l)
-                .padding(.vertical, Theme.Space.m)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .modifier(CardSurface())
-    }
-
-    private func row(_ name: String, delete: @escaping () -> Void) -> some View {
-        HStack(spacing: Theme.Space.s) {
-            Text(name).textRole(.bodyStrong).foregroundStyle(Theme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            deleteButton(name, action: delete)
-        }
-    }
-
-    private func deleteButton(_ name: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "trash").foregroundStyle(Theme.inkMuted)
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Delete \(name)")
-    }
-
-    private func addButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: "plus")
-                .textRole(.bodyStrong).foregroundStyle(Theme.accent)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: Changes
@@ -190,7 +92,6 @@ struct CategoriesView: View {
     private var alertTitle: String {
         switch adding {
         case .category: segment == .income ? "New income category" : "New spending category"
-        case .tag: "New tag"
         case .sub(let parent): "New subcategory in \(parent.name)"
         case nil: ""
         }
@@ -208,16 +109,12 @@ struct CategoriesView: View {
 
     private func add() {
         // "›" and ">" separate a category from its subcategory.
-        var name = draft.replacingOccurrences(of: ">", with: "").replacingOccurrences(of: "›", with: "")
+        let name = draft.replacingOccurrences(of: ">", with: "").replacingOccurrences(of: "›", with: "")
             .trimmingCharacters(in: .whitespaces)
         draft = ""
         guard !name.isEmpty, let kind = adding else { return }
         let order = (categories.map(\.sortOrder).max() ?? 0) + 1
         switch kind {
-        case .tag:
-            name = name.replacingOccurrences(of: " ", with: "-").lowercased()
-            if !name.hasPrefix("#") { name = "#" + name }
-            if !tags.contains(where: { $0.name == name }) { context.insert(TagItem(name: name)) }
         case .category:
             let isIncome = segment == .income
             guard roots.named(name) == nil else { return }

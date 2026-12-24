@@ -150,6 +150,25 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(imported.fullName, "Dining out › Coffee")
     }
 
+    func testDeletingATagGroupKeepsItsTags() throws {
+        let store = Store.make(inMemory: true)
+        let context = store.mainContext
+        defer { withExtendedLifetime(store) {} }
+        let group = TagGroup(name: "Occasions", tile: 1, sortOrder: 0)
+        context.insert(group)
+        let tag = TagItem(name: "#holiday")
+        context.insert(tag)
+        tag.group = group
+        try context.save()
+        XCTAssertEqual([tag].sections([group]).map(\.title), ["Occasions"])
+
+        context.delete(group)
+        try context.save()
+        let kept = try context.fetch(FetchDescriptor<TagItem>())
+        XCTAssertEqual(kept.map(\.name), ["#holiday"])
+        XCTAssertNil(kept.first?.group)
+    }
+
     func testCSVRoundTrip() throws {
         let sourceStore = Store.make(inMemory: true)
         let source = sourceStore.mainContext

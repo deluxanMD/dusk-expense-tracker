@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 enum Store {
-    static let schema = Schema([Account.self, SpendCategory.self, TagItem.self, Txn.self,
+    static let schema = Schema([Account.self, SpendCategory.self, TagItem.self, TagGroup.self, Txn.self,
                                 Budget.self, Bill.self, Goal.self, ExchangeRate.self])
 
     /// Shared by the app and the App Intent. Local only for now.

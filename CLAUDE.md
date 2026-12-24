@@ -134,3 +134,5 @@ maths), `SMS/` (parser, logger, App Intent), `Services/` (CSV, notifications), `
 - Categories have one level of subcategories (not in the artboards). Budgets and
   reports count a subcategory towards its parent; CSV writes it as `Parent > Child`.
   Deleting a subcategory moves its transactions and bills to the parent.
+- Settings lists Categories and Tags separately, both as two panes (`Features/TwoPane.swift`).
+  Tag groups only organise tags; transactions and budgets still refer to tags by name.

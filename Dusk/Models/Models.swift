@@ -109,7 +109,33 @@ extension [SpendCategory] {
 @Model final class TagItem {
     var id: UUID = UUID()
     var name: String = ""
+    var group: TagGroup?
     init(name: String) { self.name = name }
+}
+
+/// Only for organising tags: transactions and budgets refer to tags by name.
+@Model final class TagGroup {
+    var id: UUID = UUID()
+    var name: String = ""
+    var tile: Int = 1
+    var sortOrder: Int = 0
+    @Relationship(deleteRule: .nullify, inverse: \TagItem.group) var tags: [TagItem]?
+
+    init(name: String, tile: Int, sortOrder: Int) {
+        self.name = name
+        self.tile = tile
+        self.sortOrder = sortOrder
+    }
+}
+
+extension [TagItem] {
+    /// Tags under their group names, then the rest. Empty groups are left out.
+    func sections(_ groups: [TagGroup]) -> [(title: String, tags: [TagItem])] {
+        let ordered = groups.sorted { $0.sortOrder < $1.sortOrder }
+        var result = ordered.map { group in (title: group.name, tags: filter { $0.group?.id == group.id }) }
+        result.append((title: ordered.isEmpty ? "Tags" : "Other tags", tags: filter { $0.group == nil }))
+        return result.filter { !$0.tags.isEmpty }
+    }
 }
 
 @Model final class Txn {

@@ -9,6 +9,7 @@ struct AddTransactionView: View {
     @Environment(\.baseCurrency) private var base
     @Query(sort: \Account.createdAt) private var accounts: [Account]
     @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
+    @Query(sort: \TagGroup.sortOrder) private var tagGroups: [TagGroup]
     @Query(sort: \TagItem.name) private var tagItems: [TagItem]
     @Query private var rates: [ExchangeRate]
 
@@ -164,10 +165,14 @@ struct AddTransactionView: View {
             Hairline()
             FieldRow(title: "Tags", minHeight: 40) {
                 Menu {
-                    ForEach(tagItems) { item in
-                        Toggle(item.name, isOn: Binding(
-                            get: { tags.contains(item.name) },
-                            set: { on in if on { tags.append(item.name) } else { tags.removeAll { $0 == item.name } } }))
+                    ForEach(tagItems.sections(tagGroups), id: \.title) { section in
+                        Section(section.title) {
+                            ForEach(section.tags) { item in
+                                Toggle(item.name, isOn: Binding(
+                                    get: { tags.contains(item.name) },
+                                    set: { on in if on { tags.append(item.name) } else { tags.removeAll { $0 == item.name } } }))
+                            }
+                        }
                     }
                     Divider()
                     Button("New tag", systemImage: "plus") { addingTag = true }

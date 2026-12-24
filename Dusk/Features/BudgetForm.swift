@@ -9,6 +9,7 @@ struct BudgetFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.baseCurrency) private var base
     @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
+    @Query(sort: \TagGroup.sortOrder) private var tagGroups: [TagGroup]
     @Query(sort: \TagItem.name) private var tags: [TagItem]
     @Query(sort: \Account.createdAt) private var accounts: [Account]
 
@@ -59,9 +60,9 @@ struct BudgetFormView: View {
                     caption("Or only some subcategories")
                     FlowLayout { ForEach(narrower) { chip($0.fullName, $0.id.uuidString, $categoryIDs) } }
                 }
-                if !tags.isEmpty {
-                    caption("Tags")
-                    FlowLayout { ForEach(tags) { chip($0.name, $0.name, $tagNames) } }
+                ForEach(tags.sections(tagGroups), id: \.title) { section in
+                    caption(section.title)
+                    FlowLayout { ForEach(section.tags) { chip($0.name, $0.name, $tagNames) } }
                 }
                 Hairline()
                 FieldRow(title: "Accounts", minHeight: 44) {

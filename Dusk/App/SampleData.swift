@@ -114,7 +114,15 @@ enum SampleData {
         budget("Holiday season", 75_000, [], tags: ["#holiday"], period: .range, order: 2)
         budget("Getting around", 7_000, ["Transport"], tags: ["#fuel"], period: .weekly, order: 3)
         budget("Fun money", 45_000, ["Fun", "Shopping"], order: 4)
-        ["#holiday", "#fuel", "#weekend", "#family", "#work"].forEach { context.insert(TagItem(name: $0)) }
+        for (index, group) in [("Occasions", ["#holiday", "#weekend", "#family"]), ("Purpose", ["#work", "#fuel"])].enumerated() {
+            let tagGroup = TagGroup(name: group.0, tile: index * 2 + 2, sortOrder: index)
+            context.insert(tagGroup)
+            for name in group.1 {
+                let tag = TagItem(name: name)
+                context.insert(tag)
+                tag.group = tagGroup
+            }
+        }
 
         func bill(_ name: String, _ amount: Decimal, _ code: String, _ days: Int, _ symbol: String, _ tile: Int,
                   estimate: Bool = false) {

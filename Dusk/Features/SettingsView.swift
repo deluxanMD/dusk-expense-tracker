@@ -37,7 +37,9 @@ struct SettingsView: View {
                 Hairline()
                 link("Exchange rates", "Set by you") { ExchangeRatesView() }
                 Hairline()
-                link("Categories and tags", "\(categories.count + tags.count)") { CategoriesView() }
+                link("Categories", "\(categories.count)") { CategoriesView() }
+                Hairline()
+                link("Tags", "\(tags.count)") { TagsView() }
                 Hairline()
                 link("Recurring bills", "\(bills.count)") { BillsView() }
                 Hairline()
