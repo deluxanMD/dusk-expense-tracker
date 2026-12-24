@@ -161,7 +161,7 @@ struct AccountRow: View {
                 subtitle: detail ?? subtitle(balance)) {
             if !account.isDebitCard {
                 MoneyText(text: converted.map { Money.plain($0) } ?? Money.foreign(balance, account.currencyCode),
-                          color: balance < 0 ? Theme.expense : Theme.ink)
+                          color: Theme.signed(balance))
             }
         }
     }

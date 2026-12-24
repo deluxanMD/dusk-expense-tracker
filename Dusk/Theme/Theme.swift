@@ -34,6 +34,11 @@ enum Theme {
     static let accent = Color(light: 0x9E1F63, dark: 0xFF9E8E)
     static let income = Color(light: 0x0C6B40, dark: 0x5BE3A1)
     static let expense = Color(light: 0xB41830, dark: 0xFF8E9A)
+
+    /// Green above zero, red below, ink at zero.
+    static func signed(_ value: Decimal) -> Color {
+        value > 0 ? income : value < 0 ? expense : ink
+    }
     static let track = Color(light: 0x6E2470, 0.12, dark: 0xFFFFFF, 0.13)
     static let pill = Color(light: 0xC9306E, 0.13, dark: 0xFF9E8E, 0.18)
     static let primaryStart = Color(hex: 0xC42C55)
@@ -58,8 +63,12 @@ enum Theme {
         colors: [Color(hex: 0xFF8A62), Color(hex: 0x9B2C86)], startPoint: .top, endPoint: .bottom)
     static let barGradient = LinearGradient(
         colors: [Color(hex: 0xFF8A62), Color(hex: 0xB02C74)], startPoint: .top, endPoint: .bottom)
-    static let areaGradient = LinearGradient(
-        colors: [paceLine.opacity(0.45), paceLine.opacity(0)], startPoint: .top, endPoint: .bottom)
+    static let areaGradient = fade(paceLine)
+
+    /// A colour fading to clear, for the area under a line.
+    static func fade(_ color: Color) -> LinearGradient {
+        LinearGradient(colors: [color.opacity(0.45), color.opacity(0)], startPoint: .top, endPoint: .bottom)
+    }
 
     static let chart: [Color] = [0xE2556A, 0x8E3A9E, 0xF08A4B, 0xE0699A, 0x6D66C9, 0x2A9D92].map { Color(hex: $0) }
 

@@ -202,6 +202,26 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try CSV.importRows(text, context: target, base: "LKR"), 0)
     }
 
+    func testAssetSeriesEndsWithTheCurrentTotals() throws {
+        let container = Store.make(inMemory: true)
+        let context = container.mainContext
+        defer { withExtendedLifetime(container) {} }
+        SampleData.seed(context)
+        let accounts = try context.fetch(FetchDescriptor<Account>())
+        let converter = Store.converter(context, base: "LKR")
+        let thisYear = Calendar.current.component(.month, from: .now) + 1
+        let counts: [AssetRange: Int] = [.week: 7, .month: 31, .quarter: 14, .half: 6,
+                                         .yearToDate: thisYear, .year: 12, .twoYears: 24, .all: 2]
+        for range in AssetRange.allCases {
+            let points = Ledger.series(accounts, converter: converter, dates: range.dates())
+            XCTAssertEqual(points.count, counts[range], range.rawValue)
+            XCTAssertEqual(points.map(\.date), points.map(\.date).sorted())
+            XCTAssertEqual(points.last?.totals, Ledger.totals(accounts, converter: converter))
+        }
+        let earliest = Calendar.current.date(byAdding: .month, value: -20, to: .now)!
+        XCTAssertEqual(AssetRange.all.dates(earliest: earliest).count, 21)
+    }
+
     func testSampleTotalsMatchTheArtboards() throws {
         let contextStore = Store.make(inMemory: true)
         let context = contextStore.mainContext

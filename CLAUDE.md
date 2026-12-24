@@ -32,6 +32,8 @@ Plain, calm, short. Sentence case. Buttons name the action ("Create budget",
 "Mark as paid"). Money is shown in the default currency; an account keeps its own
 currency in its subtitle (€2,400.00). Grouped digits, `−` (U+2212) for spending,
 `+` for income, plain for balances.
+Account balances and the Accounts totals are `income` green above zero and `expense` red below.
+The total assets chart is red when assets fell over the range, green otherwise.
 
 ## Colours (`Dusk/Theme/Theme.swift`, light / dark)
 | Token | Light | Dark | Use |
@@ -123,6 +125,7 @@ Layout: `App/` (entry, lock, tabs, sample data), `Theme/`, `Models/` (SwiftData 
 maths), `SMS/` (parser, logger, App Intent), `Services/` (CSV, notifications), `Features/`.
 
 ## Decisions
+- Accounts opens with a total assets chart (1W to All in a segmented row below the card, 6M first; money owed not subtracted). Not in the artboards.
 - Data stays on device. Models are CloudKit-ready (defaults, optional relationships);
   sync needs a paid developer account. No iCloud wording in the UI until it exists.
 - Exchange rates are typed by the user; no network. Past transactions convert at today's rate.

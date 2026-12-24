@@ -321,11 +321,9 @@ struct ReportsView: View {
 
     private func netWorth(_ data: ReportData) -> some View {
         // Month ends, valued at today's exchange rates.
-        let points = (-5...0).map { offset in
-            let end = offset == 0 ? Date.distantFuture : data.month(offset).end.addingTimeInterval(-1)
-            return ReportData.Point(date: data.month(offset).start,
-                                    value: Ledger.totals(accounts, converter: converter, asOf: end).net.double)
-        }
+        let dates = AssetRange.half.dates()
+        let points = Ledger.series(accounts, converter: converter, dates: dates)
+            .map { ReportData.Point(date: $0.date, value: $0.totals.net.double) }
         let now = points.last?.value ?? 0
         let change = now - (points.first?.value ?? 0)
         let figure = (now < 0 ? Money.minus : "") + number(abs(now))
