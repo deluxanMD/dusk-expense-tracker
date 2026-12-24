@@ -21,10 +21,13 @@ enum CardLogger {
         if earlier.contains(where: { $0.createdAt > recent }) { return .duplicate }
 
         let accounts = try context.fetch(FetchDescriptor<Account>(sortBy: [SortDescriptor(\.createdAt)]))
-        let account = accounts.first { payment.last4 != nil && $0.cardLast4 == payment.last4 }
-            ?? accounts.first { $0.kind == .card }
-            ?? accounts.first { $0.currencyCode == payment.currency }
-            ?? accounts.first
+        let matched = accounts.first { payment.last4 != nil && $0.cardLast4 == payment.last4 }
+        let holding = accounts.holdingMoney
+        // A debit card payment comes out of its bank account.
+        let account = matched.flatMap { $0.isDebitCard ? $0.linkedAccount : $0 }
+            ?? holding.first { $0.kind == .card }
+            ?? holding.first { $0.currencyCode == payment.currency }
+            ?? holding.first
         guard let account else { return .noAccount }
 
         let categories = try context.fetch(FetchDescriptor<SpendCategory>())

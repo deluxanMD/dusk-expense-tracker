@@ -34,6 +34,11 @@ enum TxnKind: String, CaseIterable, Identifiable, Sendable {
     var title: String { rawValue.capitalized }
 }
 
+extension [Account] {
+    /// Accounts that money can be recorded against.
+    var holdingMoney: [Account] { filter { !$0.isDebitCard } }
+}
+
 @Model final class Account {
     var id: UUID = UUID()
     var name: String = ""
@@ -44,6 +49,11 @@ enum TxnKind: String, CaseIterable, Identifiable, Sendable {
     var creditLimit: Decimal?
     var dueDay: Int?
     var cardLast4: String?
+    /// Cards only. Nil means credit, so cards saved before debit cards existed stay credit.
+    var cardTypeRaw: String?
+    /// Debit cards only: the account the money comes out of.
+    var linkedAccount: Account?
+    @Relationship(deleteRule: .nullify, inverse: \Account.linkedAccount) var debitCards: [Account]?
     var createdAt: Date = Date()
     @Relationship(deleteRule: .cascade, inverse: \Txn.account) var outgoing: [Txn]?
     @Relationship(deleteRule: .nullify, inverse: \Txn.toAccount) var incoming: [Txn]?
@@ -52,6 +62,9 @@ enum TxnKind: String, CaseIterable, Identifiable, Sendable {
         get { AccountKind(rawValue: kindRaw) ?? .bank }
         set { kindRaw = newValue.rawValue }
     }
+
+    /// A debit card has no money of its own: its payments are recorded on the linked account.
+    var isDebitCard: Bool { kind == .card && cardTypeRaw == "debit" }
 
     init(name: String, kind: AccountKind, currencyCode: String, openingBalance: Decimal = 0) {
         self.name = name

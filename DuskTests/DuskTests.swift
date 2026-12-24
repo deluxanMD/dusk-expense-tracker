@@ -169,6 +169,25 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(kept.first?.group)
     }
 
+    func testDebitCardPaymentComesOutOfItsBankAccount() throws {
+        let store = Store.make(inMemory: true)
+        let context = store.mainContext
+        defer { withExtendedLifetime(store) {} }
+        let bank = Account(name: "Bank", kind: .bank, currencyCode: "LKR", openingBalance: 10_000)
+        let card = Account(name: "Debit card", kind: .card, currencyCode: "LKR")
+        card.cardTypeRaw = "debit"
+        card.cardLast4 = "4417"
+        context.insert(bank)
+        context.insert(card)
+        card.linkedAccount = bank
+
+        _ = try CardLogger.log("Card ending 4417 used for LKR 8,450.00 at SUPERMARKET on 24 Dec.",
+                               context: context, base: "LKR")
+        XCTAssertEqual(Ledger.balance(of: bank), 1_550)
+        XCTAssertEqual(Ledger.balance(of: card), 0)
+        XCTAssertEqual([bank, card].holdingMoney.map(\.name), ["Bank"])
+    }
+
     func testCSVRoundTrip() throws {
         let sourceStore = Store.make(inMemory: true)
         let source = sourceStore.mainContext

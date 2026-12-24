@@ -159,12 +159,19 @@ struct AccountRow: View {
         let converted = converter.toBase(balance, from: account.currencyCode)
         IconRow(symbol: account.kind.symbol, tile: account.kind.tile, title: account.name,
                 subtitle: detail ?? subtitle(balance)) {
-            MoneyText(text: converted.map { Money.plain($0) } ?? Money.foreign(balance, account.currencyCode),
-                      color: balance < 0 ? Theme.expense : Theme.ink)
+            if !account.isDebitCard {
+                MoneyText(text: converted.map { Money.plain($0) } ?? Money.foreign(balance, account.currencyCode),
+                          color: balance < 0 ? Theme.expense : Theme.ink)
+            }
         }
     }
 
     private func subtitle(_ balance: Decimal) -> String {
+        if account.isDebitCard {
+            return ["Debit", account.cardLast4.map { "ends \($0)" },
+                    account.linkedAccount.map { "from \($0.name)" } ?? "not linked"]
+                .compactMap { $0 }.joined(separator: " · ")
+        }
         if account.currencyCode != converter.base {
             return Money.foreign(balance, account.currencyCode)
         }

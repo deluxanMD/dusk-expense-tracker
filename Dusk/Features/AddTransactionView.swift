@@ -7,7 +7,8 @@ struct AddTransactionView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.baseCurrency) private var base
-    @Query(sort: \Account.createdAt) private var accounts: [Account]
+    @Query(sort: \Account.createdAt) private var allAccounts: [Account]
+    private var accounts: [Account] { allAccounts.holdingMoney }
     @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
     @Query(sort: \TagGroup.sortOrder) private var tagGroups: [TagGroup]
     @Query(sort: \TagItem.name) private var tagItems: [TagItem]

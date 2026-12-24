@@ -14,7 +14,7 @@ struct AccountsView: View {
     private var sections: [(String, [Account])] {
         [("Bank and savings", accounts.filter { $0.kind == .bank || $0.kind == .savings }),
          ("Cash and wallets", accounts.filter { $0.kind == .cash || $0.kind == .wallet }),
-         ("Credit", accounts.filter { $0.kind == .card })].filter { !$0.1.isEmpty }
+         ("Cards", accounts.filter { $0.kind == .card })].filter { !$0.1.isEmpty }
     }
 
     var body: some View {
@@ -69,6 +69,7 @@ struct AccountsView: View {
 
     /// Foreign accounts show their rate; cards show their limit.
     private func detail(_ account: Account) -> String? {
+        if account.isDebitCard { return nil }
         if account.kind == .card {
             let parts = [account.creditLimit.map { "Limit \(Money.digits($0))" },
                          account.dueDay.map { "due \(AccountText.nextDue(day: $0))" }].compactMap { $0 }

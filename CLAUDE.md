@@ -136,3 +136,6 @@ maths), `SMS/` (parser, logger, App Intent), `Services/` (CSV, notifications), `
   Deleting a subcategory moves its transactions and bills to the parent.
 - Settings lists Categories and Tags separately, both as two panes (`Features/TwoPane.swift`).
   Tag groups only organise tags; transactions and budgets still refer to tags by name.
+- A card account is credit (money owed) or debit. A debit card holds no money: it links
+  to a bank, savings or wallet account and its payments are recorded there. Account
+  pickers use `holdingMoney`, which leaves debit cards out.

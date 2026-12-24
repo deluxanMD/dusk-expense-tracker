@@ -150,7 +150,7 @@ struct BillFormView: View {
                 }
                 Picker("Paid from", selection: $accountID) {
                     Text("Not set").tag("")
-                    ForEach(accounts) { Text($0.name).tag($0.id.uuidString) }
+                    ForEach(accounts.holdingMoney) { Text($0.name).tag($0.id.uuidString) }
                 }
                 Picker("Category", selection: $categoryID) {
                     Text("Not set").tag("")
@@ -181,7 +181,7 @@ struct BillFormView: View {
         guard !loaded else { return }
         loaded = true
         code = bill?.currencyCode ?? base
-        accountID = bill?.accountID ?? accounts.first?.id.uuidString ?? ""
+        accountID = bill?.accountID ?? accounts.holdingMoney.first?.id.uuidString ?? ""
         guard let bill else { return }
         name = bill.name
         amount = "\(bill.amount)"

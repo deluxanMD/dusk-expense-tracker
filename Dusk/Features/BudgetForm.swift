@@ -68,7 +68,7 @@ struct BudgetFormView: View {
                 FieldRow(title: "Accounts", minHeight: 44) {
                     Menu {
                         Button("All accounts") { accountIDs = [] }
-                        ForEach(accounts) { account in
+                        ForEach(accounts.holdingMoney) { account in
                             Toggle(account.name, isOn: membership(account.id.uuidString, $accountIDs))
                         }
                     } label: {
