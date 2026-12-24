@@ -13,6 +13,8 @@ struct ReportData {
         let slot: Int?
         var value: Double
         var previous: Double = 0
+        /// This month's amounts by subcategory, largest first.
+        var subs: [(name: String, value: Double)] = []
         var id: String { name }
     }
     struct WeekPart: Identifiable {
@@ -29,12 +31,12 @@ struct ReportData {
         var id: Date { month }
     }
 
-    let expenses: [(date: Date, value: Double, category: String)]
+    let expenses: [(date: Date, value: Double, category: String, sub: String?)]
     let incomes: [(date: Date, value: Double)]
     let now: Date
     var calendar = Calendar.current
 
-    init(expenses: [(date: Date, value: Double, category: String)], incomes: [(date: Date, value: Double)], now: Date = .now) {
+    init(expenses: [(date: Date, value: Double, category: String, sub: String?)], incomes: [(date: Date, value: Double)], now: Date = .now) {
         self.expenses = expenses
         self.incomes = incomes
         self.now = now
@@ -82,7 +84,15 @@ struct ReportData {
             .sorted { $0.value > $1.value }
         let named = Array(slices.filter { $0.slot != nil }.prefix(6))
         let rest = slices.filter { slice in !named.contains { $0.name == slice.name } }
-        slices = named
+        slices = named.map { slice in
+            var slice = slice
+            slice.subs = expenses
+                .filter { $0.category == slice.name && $0.date >= month().start && $0.date < month().end }
+                .reduce(into: [String: Double]()) { if let sub = $1.sub { $0[sub, default: 0] += $1.value } }
+                .map { (name: $0.key, value: $0.value) }
+                .sorted { $0.value > $1.value }
+            return slice
+        }
         if !rest.isEmpty {
             slices.append(Slice(name: "Other", slot: nil, value: rest.reduce(0) { $0 + $1.value },
                                 previous: rest.reduce(0) { $0 + $1.previous }))

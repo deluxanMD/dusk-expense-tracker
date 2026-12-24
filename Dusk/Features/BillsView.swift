@@ -154,7 +154,7 @@ struct BillFormView: View {
                 }
                 Picker("Category", selection: $categoryID) {
                     Text("Not set").tag("")
-                    ForEach(categories.filter { !$0.isIncome }) { Text($0.name).tag($0.id.uuidString) }
+                    ForEach(categories.filter { !$0.isIncome }.tree) { Text($0.fullName).tag($0.id.uuidString) }
                 }
                 Toggle("Amount is an estimate", isOn: $estimate).tint(Theme.switchTint)
                 if let bill {

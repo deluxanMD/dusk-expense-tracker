@@ -131,3 +131,6 @@ maths), `SMS/` (parser, logger, App Intent), `Services/` (CSV, notifications), `
 - A card payment in a currency with no rate is kept with amount 0 and its original figure.
 - Deleting a model that a screen is showing: leave the screen first, then delete.
 - A `ModelContext` does not retain its container; tests must hold on to the container.
+- Categories have one level of subcategories (not in the artboards). Budgets and
+  reports count a subcategory towards its parent; CSV writes it as `Parent > Child`.
+  Deleting a subcategory moves its transactions and bills to the parent.

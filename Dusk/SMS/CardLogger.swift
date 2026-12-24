@@ -32,7 +32,7 @@ enum CardLogger {
         let history = try context.fetch(FetchDescriptor<Txn>(
             predicate: #Predicate { $0.title == merchant }, sortBy: [SortDescriptor(\.date, order: .reverse)]))
         let category = history.first?.category
-            ?? categories.first { $0.name == CardMessageParser.categoryName(forMerchant: merchant) }
+            ?? categories.first { $0.parent == nil && $0.name == CardMessageParser.categoryName(forMerchant: merchant) }
 
         let converted = Store.converter(context, base: base)
             .convert(payment.amount, from: payment.currency, to: account.currencyCode)

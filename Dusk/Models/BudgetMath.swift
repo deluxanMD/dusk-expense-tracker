@@ -42,11 +42,11 @@ struct BudgetRule: Sendable {
     var accountIDs: Set<String> = []
     var matchAll = false
 
-    func matches(categoryID: String?, tags: [String], accountID: String?) -> Bool {
+    func matches(categoryIDs lineage: [String], tags: [String], accountID: String?) -> Bool {
         if !accountIDs.isEmpty, !accountIDs.contains(accountID ?? "") { return false }
         // Each side is one condition: "is one of the categories", "has one of the tags".
         var conditions: [Bool] = []
-        if !categoryIDs.isEmpty { conditions.append(categoryID.map(categoryIDs.contains) ?? false) }
+        if !categoryIDs.isEmpty { conditions.append(lineage.contains(where: categoryIDs.contains)) }
         if !tagNames.isEmpty { conditions.append(!tagNames.isDisjoint(with: tags)) }
         if conditions.isEmpty { return true }
         return matchAll ? conditions.allSatisfy { $0 } : conditions.contains(true)
@@ -122,7 +122,7 @@ extension Budget {
         let rule = rule
         return txns.filter {
             $0.kind == .expense && $0.date >= window.start && $0.date < window.end
-                && rule.matches(categoryID: $0.category?.id.uuidString, tags: $0.tags,
+                && rule.matches(categoryIDs: $0.category?.lineage ?? [], tags: $0.tags,
                                 accountID: $0.account?.id.uuidString)
         }
     }

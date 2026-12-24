@@ -75,7 +75,7 @@ private struct BudgetCard: View {
             }
             FlowLayout(spacing: 6, lineSpacing: 6) {
                 ForEach(categories.filter { budget.categoryIDs.contains($0.id.uuidString) }.sorted { $0.sortOrder < $1.sortOrder }) {
-                    Tag(text: $0.name)
+                    Tag(text: $0.fullName)
                 }
                 ForEach(budget.tagNames, id: \.self) { Tag(text: $0) }
                 Text(BudgetText.period(budget)).textRole(.caption).foregroundStyle(Theme.inkMuted)
@@ -138,7 +138,7 @@ struct BudgetDetailView: View {
     }
 
     private func shares(_ status: BudgetStatus) -> [Share] {
-        Dictionary(grouping: status.items) { $0.category?.name ?? "Uncategorised" }
+        Dictionary(grouping: status.items) { $0.category?.fullName ?? "Uncategorised" }
             .map { name, items in
                 Share(id: name, symbol: items.first?.category?.symbol ?? "creditcard",
                       tile: items.first?.category?.tile ?? 2,

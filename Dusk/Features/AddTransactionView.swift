@@ -27,6 +27,9 @@ struct AddTransactionView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var account: Account? { accounts.first { $0.id == accountID } }
+    private var selectedRoot: SpendCategory? {
+        categories.first { $0.id == categoryID && $0.isIncome == (kind == .income) }?.root
+    }
     private var destination: Account? { accounts.first { $0.id == toID } }
     private var amount: Decimal { Decimal(string: raw, locale: Locale(identifier: "en_US_POSIX")) ?? 0 }
     private var converter: Converter {
@@ -113,9 +116,9 @@ struct AddTransactionView: View {
                     Chip(title: "To: \(option.name)", isOn: toID == option.id) { toID = option.id }
                 }
             } else {
-                ForEach(categories.filter { $0.isIncome == (kind == .income) }) { option in
-                    Chip(title: option.name, isOn: categoryID == option.id) {
-                        categoryID = categoryID == option.id ? nil : option.id
+                ForEach(categories.filter { $0.isIncome == (kind == .income) }.roots) { option in
+                    Chip(title: option.name, isOn: selectedRoot?.id == option.id) {
+                        categoryID = selectedRoot?.id == option.id ? nil : option.id
                     }
                 }
             }
@@ -125,6 +128,17 @@ struct AddTransactionView: View {
 
     private var details: some View {
         Card(isList: true) {
+            if kind != .transfer, let root = selectedRoot, !categories.children(of: root).isEmpty {
+                FieldRow(title: "Subcategory", minHeight: 40) {
+                    Picker("Subcategory", selection: $categoryID) {
+                        Text("None").tag(Optional(root.id))
+                        ForEach(categories.children(of: root)) { Text($0.name).tag(Optional($0.id)) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                Hairline()
+            }
             FieldRow(title: kind == .income ? "Into" : "From", minHeight: 40) {
                 Picker("Account", selection: $accountID) {
                     ForEach(accounts) { Text($0.name).tag(Optional($0.id)) }

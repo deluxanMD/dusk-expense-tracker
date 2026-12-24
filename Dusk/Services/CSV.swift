@@ -13,7 +13,7 @@ enum CSV {
         for txn in txns.sorted(by: { $0.date < $1.date }) {
             let account: String = txn.account?.name ?? ""
             let currency: String = txn.account?.currencyCode ?? ""
-            let category: String = txn.category?.name ?? ""
+            let category: String = txn.category.map { $0.parent == nil ? $0.name : "\($0.root.name) > \($0.name)" } ?? ""
             let destination: String = txn.toAccount?.name ?? ""
             let received: String = txn.receivedAmount.map { "\($0)" } ?? ""
             rows.append([dates.string(from: txn.date), txn.kindRaw, txn.title, "\(txn.amount)", account,
@@ -81,16 +81,21 @@ enum CSV {
             guard let date = dates.date(from: cells[0]), let kind = TxnKind(rawValue: cells[1]),
                   let amount = Decimal(string: cells[3], locale: Locale(identifier: "en_US_POSIX")), amount >= 0,
                   seen.insert("\(cells[0])|\(cells[2])|\(amount)|\(cells[4])").inserted else { continue }
+            // "Parent > Child" names a subcategory.
             var category: SpendCategory?
-            if !cells[6].isEmpty {
-                category = categories.first { $0.name == cells[6] }
-                if category == nil {
-                    let new = SpendCategory(name: cells[6], symbol: "tag", tile: 2, isIncome: kind == .income,
-                                            sortOrder: categories.count)
+            for name in cells[6].components(separatedBy: " > ") where !name.isEmpty {
+                let parent = category
+                if let found = categories.named(name, under: parent) {
+                    category = found
+                } else {
+                    let new = SpendCategory(name: name, symbol: parent?.symbol ?? "tag", tile: parent?.tile ?? 2,
+                                            isIncome: kind == .income, sortOrder: categories.count)
                     context.insert(new)
+                    new.parent = parent
                     categories.append(new)
                     category = new
                 }
+                if parent != nil { break }
             }
             let txn = Txn(kind: kind, amount: amount, date: date, title: cells[2],
                           account: account(cells[4], cells[5]), category: category,

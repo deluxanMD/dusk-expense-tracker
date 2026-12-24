@@ -51,9 +51,13 @@ struct BudgetFormView: View {
             Card {
                 caption("Categories, pick any number")
                 FlowLayout {
-                    ForEach(categories.filter { !$0.isIncome }) { item in
+                    ForEach(spending.roots) { item in
                         chip(item.name, item.id.uuidString, $categoryIDs)
                     }
+                }
+                if !narrower.isEmpty {
+                    caption("Or only some subcategories")
+                    FlowLayout { ForEach(narrower) { chip($0.fullName, $0.id.uuidString, $categoryIDs) } }
                 }
                 if !tags.isEmpty {
                     caption("Tags")
@@ -125,10 +129,27 @@ struct BudgetFormView: View {
         }
     }
 
+    private var spending: [SpendCategory] { categories.filter { !$0.isIncome } }
+
+    /// Subcategories whose parent isn't already picked.
+    private var narrower: [SpendCategory] {
+        spending.tree.filter { item in
+            item.parent.map { !categoryIDs.contains($0.id.uuidString) } ?? false
+        }
+    }
+
+    /// A picked parent already covers its subcategories.
+    private var chosenIDs: [String] {
+        let covered = Set(spending.filter { item in
+            item.parent.map { categoryIDs.contains($0.id.uuidString) } ?? false
+        }.map(\.id.uuidString))
+        return categoryIDs.filter { !covered.contains($0) }
+    }
+
     private var summary: String {
         func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
         if categoryIDs.isEmpty && tagNames.isEmpty { return "Counts all spending." }
-        return "Counts spending that matches \(matchAll ? "all" : "any") of \(count(categoryIDs.count, "category", "categories")) and \(count(tagNames.count, "tag", "tags"))."
+        return "Counts spending that matches \(matchAll ? "all" : "any") of \(count(chosenIDs.count, "category", "categories")) and \(count(tagNames.count, "tag", "tags"))."
     }
 
     private func caption(_ text: String) -> some View {
@@ -177,7 +198,7 @@ struct BudgetFormView: View {
         if budget == nil { context.insert(item) }
         item.name = name.trimmingCharacters(in: .whitespaces)
         item.limit = limitValue
-        item.categoryIDs = Array(categoryIDs)
+        item.categoryIDs = chosenIDs
         item.tagNames = tagNames.sorted()
         item.accountIDs = Array(accountIDs)
         item.matchAll = matchAll

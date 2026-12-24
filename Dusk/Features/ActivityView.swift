@@ -24,7 +24,7 @@ struct ActivityView: View {
         let matched = txns.filter { txn in
             (filter == .all || (filter == .expenses && txn.kind == .expense) || (filter == .income && txn.kind == .income))
                 && (query.isEmpty || txn.title.lowercased().contains(query)
-                    || (txn.category?.name.lowercased().contains(query) ?? false)
+                    || (txn.category?.fullName.lowercased().contains(query) ?? false)
                     || txn.tags.contains { $0.lowercased().contains(query) }
                     || "\(txn.amount)".contains(query.replacingOccurrences(of: ",", with: "")))
         }
@@ -104,7 +104,7 @@ struct TxnRow: View {
         if txn.kind == .transfer {
             return "\(txn.account?.name ?? "Account") to \(txn.toAccount?.name ?? "account")"
         }
-        let first = txn.kind == .income ? "Income" : txn.category?.name ?? "Uncategorised"
+        let first = txn.kind == .income ? "Income" : txn.category?.fullName ?? "Uncategorised"
         let second = txn.tags.first ?? txn.account?.name
         return [first, second].compactMap { $0 }.joined(separator: " · ")
     }

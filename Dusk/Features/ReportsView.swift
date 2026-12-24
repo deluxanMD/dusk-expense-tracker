@@ -24,13 +24,14 @@ struct ReportsView: View {
         let converter = converter
         return ReportData(
             expenses: txns.filter { $0.kind == .expense }
-                .map { ($0.date, Ledger.value($0, converter).double, $0.category?.name ?? "Uncategorised") },
+                .map { ($0.date, Ledger.value($0, converter).double, $0.category?.root.name ?? "Uncategorised",
+                       $0.category?.parent == nil ? nil : $0.category?.name) },
             incomes: txns.filter { $0.kind == .income }.map { ($0.date, Ledger.value($0, converter).double) })
     }
 
     /// The first six spending categories own the six chart colours.
     private var slots: [String: Int] {
-        Dictionary(categories.filter { !$0.isIncome }.prefix(6).enumerated().map { ($1.name, $0) },
+        Dictionary(categories.filter { !$0.isIncome }.roots.prefix(6).enumerated().map { ($1.name, $0) },
                    uniquingKeysWith: { a, _ in a })
     }
 
@@ -167,6 +168,19 @@ struct ReportsView: View {
                     }
                     .frame(minHeight: 26)
                     .accessibilityElement(children: .combine)
+                    ForEach(slice.subs, id: \.name) { part in
+                        HStack(spacing: 8) {
+                            Text(part.name).textRole(.caption).foregroundStyle(Theme.inkMuted)
+                            Spacer()
+                            MoneyText(text: number(part.value), size: 13)
+                            // Lines up with the percentage column above.
+                            Color.clear.frame(width: 34, height: 1)
+                        }
+                        .padding(.leading, 18)
+                        .frame(minHeight: 22)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("\(part.name), part of \(slice.name), \(number(part.value))")
+                    }
                 }
             }
         }

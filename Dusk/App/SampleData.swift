@@ -16,7 +16,19 @@ enum SampleData {
         context.insert(ExchangeRate(code: "EUR", rate: 340))
         context.insert(ExchangeRate(code: "USD", rate: 300))
         let categories = (try? context.fetch(FetchDescriptor<SpendCategory>())) ?? []
-        func category(_ name: String) -> SpendCategory? { categories.first { $0.name == name } }
+        var coffee: SpendCategory?
+        if let dining = categories.named("Dining out") {
+            for (offset, name) in ["Coffee", "Restaurants"].enumerated() {
+                let child = SpendCategory(name: name, symbol: dining.symbol, tile: dining.tile,
+                                          sortOrder: categories.count + offset)
+                context.insert(child)
+                child.parent = dining
+                if name == "Coffee" { coffee = child }
+            }
+        }
+        func category(_ name: String) -> SpendCategory? {
+            name == "Coffee" ? coffee : categories.first { $0.name == name }
+        }
 
         func account(_ name: String, _ kind: AccountKind, _ code: String, _ order: Double) -> Account {
             let account = Account(name: name, kind: kind, currencyCode: code)
@@ -69,7 +81,7 @@ enum SampleData {
             }
         }
         let thisMonth: [(String, String, Decimal)] = [
-            ("Market", "Groceries", 40_150), ("Utilities", "Bills", 46_300), ("Cafe", "Dining out", 18_600),
+            ("Market", "Groceries", 40_150), ("Utilities", "Bills", 46_300), ("Cafe", "Coffee", 18_600),
             ("Clothes store", "Shopping", 13_200), ("Taxi", "Transport", 18_600), ("Cinema", "Fun", 14_500),
         ]
         for (index, item) in thisMonth.enumerated() {

@@ -69,6 +69,9 @@ enum TxnKind: String, CaseIterable, Identifiable, Sendable {
     var isIncome: Bool = false
     var sortOrder: Int = 0
     @Relationship(deleteRule: .nullify, inverse: \Txn.category) var txns: [Txn]?
+    /// Set on a subcategory. There is only one level: a subcategory has no children.
+    var parent: SpendCategory?
+    @Relationship(deleteRule: .cascade, inverse: \SpendCategory.parent) var children: [SpendCategory]?
 
     init(name: String, symbol: String, tile: Int, isIncome: Bool = false, sortOrder: Int = 0) {
         self.name = name
@@ -76,6 +79,30 @@ enum TxnKind: String, CaseIterable, Identifiable, Sendable {
         self.tile = tile
         self.isIncome = isIncome
         self.sortOrder = sortOrder
+    }
+}
+
+extension SpendCategory {
+    /// The top-level category this counts towards.
+    var root: SpendCategory { parent ?? self }
+    var fullName: String { parent.map { "\($0.name) › \(name)" } ?? name }
+    /// Own id and the parent's, so a budget on a category also counts its subcategories.
+    var lineage: [String] { [id.uuidString] + (parent.map { [$0.id.uuidString] } ?? []) }
+}
+
+extension [SpendCategory] {
+    var roots: [SpendCategory] { filter { $0.parent == nil }.sorted { $0.sortOrder < $1.sortOrder } }
+
+    func children(of parent: SpendCategory) -> [SpendCategory] {
+        filter { $0.parent?.id == parent.id }.sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    /// Each category followed by its subcategories.
+    var tree: [SpendCategory] { roots.flatMap { [$0] + children(of: $0) } }
+
+    /// Finds a category by name under `parent` (nil means top level).
+    func named(_ name: String, under parent: SpendCategory? = nil) -> SpendCategory? {
+        first { $0.name == name && $0.parent?.id == parent?.id }
     }
 }
 

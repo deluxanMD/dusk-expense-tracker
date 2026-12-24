@@ -48,14 +48,14 @@ final class BudgetTests: XCTestCase {
 
     func testMatching() {
         var rule = BudgetRule(categoryIDs: ["food"], tagNames: ["#holiday"])
-        XCTAssertTrue(rule.matches(categoryID: "food", tags: [], accountID: nil))
-        XCTAssertTrue(rule.matches(categoryID: "other", tags: ["#holiday"], accountID: nil))
+        XCTAssertTrue(rule.matches(categoryIDs: ["food"], tags: [], accountID: nil))
+        XCTAssertTrue(rule.matches(categoryIDs: ["other"], tags: ["#holiday"], accountID: nil))
         rule.matchAll = true
-        XCTAssertFalse(rule.matches(categoryID: "food", tags: [], accountID: nil))
-        XCTAssertTrue(rule.matches(categoryID: "food", tags: ["#holiday"], accountID: nil))
+        XCTAssertFalse(rule.matches(categoryIDs: ["food"], tags: [], accountID: nil))
+        XCTAssertTrue(rule.matches(categoryIDs: ["food"], tags: ["#holiday"], accountID: nil))
         rule.accountIDs = ["a"]
-        XCTAssertFalse(rule.matches(categoryID: "food", tags: ["#holiday"], accountID: "b"))
-        XCTAssertTrue(BudgetRule().matches(categoryID: nil, tags: [], accountID: nil))
+        XCTAssertFalse(rule.matches(categoryIDs: ["food"], tags: ["#holiday"], accountID: "b"))
+        XCTAssertTrue(BudgetRule().matches(categoryIDs: [], tags: [], accountID: nil))
     }
 
     func testMonthEndBillsStayAtMonthEnd() {
@@ -123,6 +123,31 @@ final class StoreTests: XCTestCase {
         let txn = try XCTUnwrap(context.fetch(FetchDescriptor<Txn>()).first)
         XCTAssertEqual(txn.amount, 0)
         XCTAssertEqual(txn.originalAmount, Decimal(string: "9.99"))
+    }
+
+    func testSubcategoriesCountTowardsTheirParent() throws {
+        let store = Store.make(inMemory: true)
+        let context = store.mainContext
+        defer { withExtendedLifetime(store) {} }
+        let dining = SpendCategory(name: "Dining out", symbol: "fork.knife", tile: 4)
+        let coffee = SpendCategory(name: "Coffee", symbol: "fork.knife", tile: 4)
+        context.insert(dining)
+        context.insert(coffee)
+        coffee.parent = dining
+        let txn = Txn(kind: .expense, amount: 500, title: "Cafe", category: coffee)
+        context.insert(txn)
+
+        let onParent = BudgetRule(categoryIDs: [dining.id.uuidString])
+        let onChild = BudgetRule(categoryIDs: [coffee.id.uuidString])
+        XCTAssertTrue(onParent.matches(categoryIDs: coffee.lineage, tags: [], accountID: nil))
+        XCTAssertFalse(onChild.matches(categoryIDs: dining.lineage, tags: [], accountID: nil))
+
+        let targetStore = Store.make(inMemory: true)
+        let target = targetStore.mainContext
+        defer { withExtendedLifetime(targetStore) {} }
+        _ = try CSV.importRows(CSV.export([txn]), context: target, base: "LKR")
+        let imported = try XCTUnwrap(target.fetch(FetchDescriptor<Txn>()).first?.category)
+        XCTAssertEqual(imported.fullName, "Dining out › Coffee")
     }
 
     func testCSVRoundTrip() throws {
