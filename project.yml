@@ -1,0 +1,46 @@
+name: Dusk
+options:
+  bundleIdPrefix: app.dusk
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 1.0
+targets:
+  Dusk:
+    type: application
+    platform: iOS
+    sources: [Dusk]
+    info:
+      path: Dusk/Info.plist
+      properties:
+        CFBundleDisplayName: Dusk
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSFaceIDUsageDescription: Dusk uses Face ID to keep your money private.
+        LSApplicationQueriesSchemes: [shortcuts]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  DuskTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [DuskTests]
+    dependencies:
+      - target: Dusk
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Dusk:
+    build:
+      targets:
+        Dusk: all
+    test:
+      targets: [DuskTests]
